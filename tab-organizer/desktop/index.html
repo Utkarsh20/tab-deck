@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Tab Deck</title>
+<style>
+  /* ---- Themes: each sets the same variable palette. Default = Midnight. ---- */
+  :root,html[data-theme="midnight"]{--bg:#0f1115;--panel:#181b22;--panel2:#1f2430;--edge:#2a3040;--text:#e6e9ef;--muted:#8b93a7;--accent:#5b8cff;--warn:#ffb454;--header:rgba(15,17,21,.92);--appbg:var(--bg);}
+  html[data-theme="daylight"]{--bg:#f4f6fb;--panel:#ffffff;--panel2:#eef1f7;--edge:#d6dbe6;--text:#1a1f2b;--muted:#5d6577;--accent:#2f6bff;--warn:#c67c12;--header:rgba(244,246,251,.92);--appbg:var(--bg);}
+  html[data-theme="synthwave"]{--bg:#160e2b;--panel:#1e1440;--panel2:#2a1c55;--edge:#432a7a;--text:#f6e9ff;--muted:#a98fd6;--accent:#ff3fa4;--warn:#ffd23f;--header:rgba(22,14,43,.92);--appbg:radial-gradient(1200px 600px at 80% -10%,#3a1170 0%,#160e2b 60%);}
+  html[data-theme="matrix"]{--bg:#04120a;--panel:#08240f;--panel2:#0b3316;--edge:#12522a;--text:#c8ffd6;--muted:#5fae7b;--accent:#22ff88;--warn:#eaff00;--header:rgba(4,18,10,.92);--appbg:var(--bg);}
+  html[data-theme="dracula"]{--bg:#282a36;--panel:#343746;--panel2:#3c4051;--edge:#4b5066;--text:#f8f8f2;--muted:#9aa0b6;--accent:#bd93f9;--warn:#ffb86c;--header:rgba(40,42,54,.92);--appbg:var(--bg);}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--appbg);color:var(--text);font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;}
+  header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--header);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge);}
+  header h1{font-size:15px;margin:0;font-weight:600;}
+  .stats{color:var(--muted);font-size:12px;} .spacer{flex:1;}
+  .seg{display:inline-flex;background:var(--panel2);border-radius:8px;padding:3px;}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;}
+  .seg button.active{background:var(--accent);color:#fff;}
+  .btn{border:1px solid var(--edge);background:var(--panel2);color:var(--text);padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px;}
+  .btn:hover{border-color:var(--accent);}
+  main{padding:18px;display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;}
+  .cluster{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:12px;width:340px;flex:0 0 auto;}
+  .cluster-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:2px 4px;}
+  .dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto;}
+  .cluster-head .title{font-weight:600;} .cluster-head .count{color:var(--muted);}
+  .focuswin{margin-left:auto;font-size:11px;color:var(--muted);border:1px solid var(--edge);border-radius:6px;padding:3px 7px;cursor:pointer;}
+  .keyorg{margin-left:auto;font-size:12px;opacity:.35;cursor:pointer;padding:0 3px;transition:opacity .12s;position:relative;}
+  .cluster-head:hover .keyorg{opacity:1;} .keyorg.has{opacity:.85;}
+  .keyorg.has::after{content:"";position:absolute;top:-1px;right:0;width:6px;height:6px;border-radius:50%;background:#4ec36b;}
+  .renameorg{font-size:12px;color:var(--muted);opacity:.35;cursor:pointer;padding:0 4px;transition:opacity .12s;}
+  .cluster-head:hover .renameorg{opacity:1;} .renameorg:hover{color:var(--accent,#7aa2ff);}
+  .cluster-head .keyorg + .renameorg{margin-left:2px;}
+  .creds{margin:2px 4px 10px;padding:8px;border:1px solid var(--edge);border-radius:10px;background:var(--bg,rgba(0,0,0,.15));}
+  .credrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .credbtn{font-size:11px;color:var(--fg,inherit);background:var(--panel);border:1px solid var(--edge);border-radius:7px;padding:4px 8px;cursor:pointer;}
+  .credbtn:hover:not(:disabled){border-color:var(--accent,#7aa2ff);} .credbtn:disabled{opacity:.4;cursor:default;}
+  .credbtn.save{background:var(--accent,#7aa2ff);color:#0b1020;border-color:transparent;font-weight:600;}
+  .credshow{margin-top:8px;font-size:12px;font-family:ui-monospace,Menlo,monospace;color:var(--muted);word-break:break-all;}
+  .credform{margin-top:8px;display:flex;flex-direction:column;gap:6px;}
+  .credform input{font-size:12px;padding:6px 8px;border:1px solid var(--edge);border-radius:7px;background:var(--panel);color:var(--fg,inherit);}
+  .credhint{font-size:10px;color:var(--muted);margin-left:auto;}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .card{position:relative;background:var(--panel2);border:1px solid var(--edge);border-radius:10px;overflow:hidden;cursor:pointer;transition:transform .08s,border-color .08s;}
+  .card:hover{transform:translateY(-2px);border-color:var(--accent);}
+  .card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;}
+  .card.dupe{border-color:var(--warn);}
+  .thumb{position:relative;width:100%;aspect-ratio:16/10;background:#10131a;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .thumb img{width:34px;height:34px;opacity:.9;}
+  /* Synthesized "smart preview" tile — used when we can read structure from the URL/title. */
+  .synth{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:8px 9px;color:#fff;}
+  .synth .kind{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85;}
+  .synth .big{font-size:16px;font-weight:700;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+  .synth .sub{font-size:9.5px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .synth .ic{position:absolute;top:7px;right:9px;font-size:15px;opacity:.9;}
+  /* Real captured screenshot — overlays the synth tile once available. */
+  .thumb .shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;}
+  .meta{display:flex;align-items:center;gap:6px;padding:7px 8px;}
+  .meta img{width:14px;height:14px;flex:0 0 auto;}
+  .meta .t{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .close{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:0;font-size:13px;line-height:20px;cursor:pointer;opacity:0;}
+  .card:hover .close{opacity:1;}
+  .badge{position:absolute;top:5px;left:5px;background:var(--warn);color:#201400;font-size:9px;font-weight:700;padding:2px 6px;border-radius:6px;text-transform:uppercase;z-index:2;}
+  .badge.b-dead{background:#ff5c5c;color:#2a0000;}
+  .badge.b-review{background:#ffd23f;color:#2a2200;}
+  .badge.b-mine{background:#5b8cff;color:#03123a;}
+  .card.dead{opacity:.55;}
+  .card.dead:hover{opacity:1;}
+  .card.dead .thumb{filter:grayscale(.7);}
+  .empty{color:var(--muted);padding:40px;text-align:center;width:100%;}
+  #note{color:var(--muted);font-size:11px;padding:0 18px 18px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🗂 Utkarsh's Tab Deck</h1>
+  <span class="stats" id="stats"></span>
+  <input id="wopen" class="btn" placeholder="W-… ↵" title="Type a GUS work-item number and press Enter to open it" style="width:110px;" />
+  <div class="spacer"></div>
+  <div class="seg" id="mode">
+    <button data-mode="window">By Window</button>
+    <button data-mode="domain">By Domain</button>
+    <button data-mode="ai" class="active">Smart (AI)</button>
+  </div>
+  <select class="btn" id="theme" title="Theme">
+    <option value="midnight">🌙 Midnight</option>
+    <option value="daylight">☀️ Daylight</option>
+    <option value="synthwave">🌆 Synthwave</option>
+    <option value="matrix">🟢 Matrix</option>
+    <option value="dracula">🧛 Dracula</option>
+  </select>
+  <button class="btn" id="refresh">Refresh</button>
+</header>
+<main id="deck"><div class="empty">Loading tabs…</div></main>
+<div id="note"></div>
+
+<script>
+// ---- Theme: apply saved choice immediately, persist changes. ----
+const THEME_KEY="tabdeck.theme";
+function applyTheme(name){ document.documentElement.setAttribute("data-theme",name); }
+applyTheme(localStorage.getItem(THEME_KEY)||"midnight");
+
+let MODE="ai", TABS=[];
+// AI labels cached by URL (not tab index) so they survive tabs opening/closing.
+let AICACHE=null;      // {urlKey: label} or null until first grouping done
+let AIBUSY=false;      // guard against overlapping model calls
+let RENDER_FORCE=false;   // true = repaint even if a creds editor is open (user action)
+let RENDER_PENDING=false; // a poll wanted to repaint but was deferred; flush on form close
+const keyOf=t=>(t.url||"").split("#")[0];
+// Force a full repaint (used after a user save/forget closes the editor).
+function forceRender(){ RENDER_FORCE=true; render(); }
+const deck=document.getElementById("deck"), stats=document.getElementById("stats"), note=document.getElementById("note");
+
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"");}catch{return "other";}};
+const fav=u=>`https://www.google.com/s2/favicons?sz=32&domain=${encodeURIComponent(host(u))}`;
+
+async function load(){
+  try{
+    const r=await fetch("/api/tabs"); const d=await r.json();
+    if(d.error) throw new Error(d.error);
+    // stable id per tab for this snapshot
+    TABS=d.tabs.map((t,i)=>({...t,_id:i}));
+    render();
+  }catch(e){
+    deck.innerHTML=`<div class="empty">Couldn't read Chrome tabs.<br><br>${e.message}<br><br>
+      If this is the first run, approve the macOS “Terminal wants to control Google Chrome” prompt,
+      then click Refresh. (System Settings → Privacy & Security → Automation.)</div>`;
+  }
+}
+
+function dupes(){
+  const seen={},d=new Set();
+  for(const t of TABS){
+    if(t.source==="app"||!t.url) continue;      // app windows aren't dupes
+    const k=t.url.split("#")[0];
+    if(seen[k]!=null){d.add(t._id);d.add(seen[k]);}else seen[k]=t._id;
+  }
+  return d;
+}
+const hue=s=>{s=String(s);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return `hsl(${h} 65% 60%)`;};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const grad=(h,l1=52,l2=30)=>`linear-gradient(135deg,hsl(${h} 60% ${l1}%),hsl(${(h+40)%360} 55% ${l2}%))`;
+
+// Salesforce/GUS record-id key prefixes → friendly object name.
+const SF_PREFIX={ "500":"Case","006":"Opportunity","001":"Account","003":"Contact",
+  "005":"User","00Q":"Lead","0Ps":"PermSet","0PS":"PermSetGroup","a0":"Custom Object",
+  "0YQ":"RetailStore","0Z5":"Visit","07E":"Dashboard","00O":"Report","0TT":"Report",
+  "0F9":"Deployment","1dc":"Flow" };
+
+// The human-facing name a Salesforce/GUS page puts at the front of its title,
+// e.g. "Acme Corp | Salesforce" -> "Acme Corp".  Returns "" if nothing useful.
+function titleName(title){
+  let s=(title||"").split("|")[0].trim();
+  s=s.replace(/\s*[-–—]\s*Salesforce\s*$/i,"").trim();
+  if(/^(salesforce|home|loading\.?\.?\.?)$/i.test(s)) return "";
+  return s;
+}
+
+// Build a rich "smart preview" for tabs whose URL/title we can decode. Returns
+// {kind,big,sub,ic,bg} or null to fall back to the plain favicon tile.
+const APP_ICON={"Code":"🧑‍💻","VS Code":"🧑‍💻","iTerm":"⌨️","iTerm2":"⌨️","Terminal":"⌨️","Slack":"💬","JetBrains":"🧠","jetbrains_client":"🧠"};
+function preview(t){
+  // Non-Chrome app windows get their own tile (VS Code, Slack, terminals...).
+  if(t.source==="app"){
+    const disp=t.appDisplay||t.app||"App";
+    return {kind:disp,big:t.title||disp,sub:"window "+(t.winIndex||1),ic:APP_ICON[t.app]||APP_ICON[disp]||"🪟",bg:grad(hueNum("app:"+disp),44,26)};
+  }
+  const url=t.url||"", h=host(url), title=t.title||"";
+  let u; try{u=new URL(url);}catch{return null;}
+  const path=u.pathname, hash=u.hash, seg=path.split("/").filter(Boolean);
+  const nm=titleName(title);
+
+  // ---- GUS work items (W-1234567) — pull the id from title or url ----
+  if(h.startsWith("gus.")){
+    const w=(title.match(/W-\d{5,}/)||url.match(/W-\d{5,}/)||[])[0];
+    const clean=title.replace(/\s*[-|]\s*Salesforce.*$/i,"").replace(w||"","").replace(/^[\s:–—-]+/,"").trim();
+    return {kind:"GUS Work Item",big:w||"GUS",sub:clean||"Global User Stories",ic:"🎯",bg:grad(255)};
+  }
+
+  // ---- Salesforce orgs (Lightning / Setup / classic) ----
+  const isSF=/(\.salesforce\.com|\.salesforce-setup\.com|\.force\.com|\.visualforce\.com)$/.test(h)
+             && !/(soma|internal)\./.test(h);
+  if(isSF){
+    const orgHue=hueNum(h.split(".")[0]);
+    // Setup pages: /lightning/setup/<Node>/...
+    const mSetup=path.match(/\/lightning\/setup\/([^/]+)/i);
+    if(mSetup){
+      const node=mSetup[1].replace(/([a-z])([A-Z])/g,"$1 $2");
+      return {kind:"Setup",big:node,sub:nickOr(h.split(".")[0]),ic:"⚙️",bg:grad(orgHue,46,26)};
+    }
+    // Object home / list:  /lightning/o/<Object>/...
+    const mObj=path.match(/\/lightning\/o\/([^/]+)/i);
+    if(mObj) return {kind:mObj[1],big:nm||mObj[1],sub:nickOr(h.split(".")[0]),ic:"🗂",bg:grad(orgHue)};
+    // Record page: /lightning/r/<Object>/<id>/view — show the record NAME from the title.
+    const mRec=path.match(/\/lightning\/r\/([^/]+)\//i);
+    if(mRec) return {kind:mRec[1],big:nm||mRec[1],sub:nickOr(h.split(".")[0]),ic:"📄",bg:grad(orgHue)};
+    // App page: /lightning/n/<Tab> or /lightning/app/...
+    const mApp=path.match(/\/lightning\/n\/([^/]+)/i);
+    if(mApp){const tab=mApp[1].replace(/_/g," ");
+      return {kind:"App",big:nm||tab,sub:nickOr(h.split(".")[0]),ic:"🧩",bg:grad(orgHue)};}
+    // Classic record by key-prefix (/005..., /500...) — show the record NAME from the title.
+    const mId=(path.match(/\/([a-zA-Z0-9]{15,18})(?:\/|$)/)||[])[1];
+    if(mId){const obj=SF_PREFIX[mId.slice(0,3)]||SF_PREFIX[mId.slice(0,2)]||"Record";
+      return {kind:obj,big:nm||obj,sub:nickOr(h.split(".")[0]),ic:"📄",bg:grad(orgHue)};}
+    const vf=(path.match(/\/apex\/([^/?]+)/)||[])[1];
+    if(vf) return {kind:"Visualforce",big:vf,sub:nickOr(h.split(".")[0]),ic:"🧪",bg:grad(orgHue)};
+    // Generic org tab
+    return {kind:"Salesforce Org",big:nickOr(h.split(".")[0]),sub:"lightning",ic:"🛸",bg:grad(orgHue)};
+  }
+  return null;
+}
+const hueNum=s=>{s=String(s);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h;};
+
+// Your identity, used to tell "my PRs" from "review-requested". Overridable in config.
+let ME={githubUser:"umanawat"};
+
+// ---- Per-org store: nicknames + test-org creds --------------------------------
+// SOURCE OF TRUTH is a 0600 file on this Mac (via /api/store) so it survives
+// browser restarts, "clear site data", and localhost-vs-127.0.0.1 origin splits.
+// A localStorage MIRROR is kept purely as an offline fallback if the server is
+// briefly down. Reads are synchronous off the in-memory STORE (render() needs
+// them sync); every change writes through to the server AND the mirror.
+// Nicknames are display-only (never affect AI grouping); creds are never sent
+// to the AI — the model call only ever sees tab title + host.
+const STORE_MIRROR="tabdeck.orgstore";
+let STORE={nicks:{},creds:{}};
+function _readMirror(){
+  try{ const d=JSON.parse(localStorage.getItem(STORE_MIRROR)||"{}"); return {nicks:d.nicks||{},creds:d.creds||{}}; }catch{ return {nicks:{},creds:{}}; }
+}
+function _writeMirror(){ try{ localStorage.setItem(STORE_MIRROR,JSON.stringify(STORE)); }catch{} }
+async function persistStore(){
+  _writeMirror();
+  try{ await post("/api/store",STORE); }catch{}   // mirror already saved; retry next change
+}
+// One-time migration from the old per-key localStorage into the unified store.
+function _migrateLegacy(){
+  let moved=false;
+  try{ const n=JSON.parse(localStorage.getItem("tabdeck.orgnicks")||"{}"); if(Object.keys(n).length){ STORE.nicks={...n,...STORE.nicks}; moved=true; } }catch{}
+  try{ const c=JSON.parse(localStorage.getItem("tabdeck.orgcreds")||"{}"); if(Object.keys(c).length){ STORE.creds={...c,...STORE.creds}; moved=true; } }catch{}
+  return moved;
+}
+// Load durable store from the server on boot; fall back to the mirror if offline.
+async function loadStore(){
+  let server=null;
+  try{ const r=await fetch("/api/store"); if(r.ok) server=await r.json(); }catch{}
+  if(server){ STORE={nicks:server.nicks||{},creds:server.creds||{}}; }
+  else { STORE=_readMirror(); }
+  const migrated=_migrateLegacy();
+  _writeMirror();
+  if(migrated && server) persistStore();   // push migrated legacy data up to the file once
+}
+
+function orgNicks(){ return STORE.nicks; }
+function setOrgNick(sub,name){
+  if(name&&name.trim()) STORE.nicks[sub]=name.trim(); else delete STORE.nicks[sub]; // blank = revert to raw sub
+  persistStore();
+}
+const nickOr=sub=>STORE.nicks[sub]||sub;
+
+function orgCreds(){ return STORE.creds; }
+function setOrgCred(sub,user,pass){
+  if((user&&user.trim())||pass) STORE.creds[sub]={user:(user||"").trim(),pass:pass||""};
+  else delete STORE.creds[sub];   // both blank = forget
+  persistStore();
+}
+async function copyText(txt,btn){
+  try{ await navigator.clipboard.writeText(txt||""); }
+  catch{ const ta=document.createElement("textarea");ta.value=txt||"";document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove(); }
+  if(btn){ const o=btn.textContent; btn.textContent="✓"; setTimeout(()=>btn.textContent=o,900); }
+}
+
+// The org subdomain a cluster belongs to, IFF every tab in it is that one SF org
+// (else null). Lets us show a rename affordance + nickname on org clusters only.
+function orgSubOfCluster(c){
+  let sub=null;
+  for(const t of c.tabs){
+    if(t.source==="app") return null;
+    const h=host(t.url||"");
+    if(!/(\.salesforce\.com|\.salesforce-setup\.com|\.force\.com|\.visualforce\.com)$/.test(h)||/(soma|internal)\./.test(h)) return null;
+    const s=h.split(".")[0];
+    if(sub&&sub!==s) return null;
+    sub=s;
+  }
+  return sub;
+}
+// Rewrite the org portion of a cluster title to the nickname, keeping any
+// "  ·  🗂 App & Records" / "  ·  ⚙️ Setup" suffix from the Setup/App split.
+function displayTitle(title,orgSub){
+  const nick=orgSub&&orgNicks()[orgSub];
+  if(!nick) return title;
+  const parts=title.split("  ·  ");
+  if(/^🛸 Org · /.test(parts[0])) parts[0]=`🛸 ${nick}`;
+  return parts.join("  ·  ");
+}
+
+// ---- Tab classifiers (badges + sub-grouping) ----
+// A Salesforce org tab whose session has died: it redirects to a login/auth page,
+// so the TITLE turns into "Login | Salesforce" (or similar) even though the URL
+// still looks like an org. Detect that mismatch.
+function isSessionExpired(t){
+  const h=host(t.url||""), title=(t.title||"").trim();
+  const looksSF=/(\.salesforce\.com|\.salesforce-setup\.com|\.force\.com|\.visualforce\.com)$/.test(h)
+    && !/(soma|internal)\./.test(h);
+  if(!looksSF) return false;
+  return /^(log ?in|login|salesforce\s*-\s*log ?in|verify your identity|choose a username|session expired|error)\b/i.test(title)
+      || /\b(login|log in)\s*\|\s*salesforce/i.test(title)
+      || /\/(login|secur\/logout|_ui\/system\/security\/Logout)/i.test(t.url||"");
+}
+
+// Setup vs App: is this org tab a Setup/config page, or an app/record page?
+function isSetupTab(t){
+  const url=t.url||"";
+  return /\/lightning\/setup\//i.test(url)          // Lightning Setup
+      || /salesforce-setup\.com/i.test(host(url))    // setup domain
+      || /\/setup\//i.test(url)
+      || /\/(ui|_ui)\//i.test(url);                  // classic setup/ui config pages
+}
+
+// GitHub/gitcore PR role, parsed from the tab TITLE. GitHub titles PR tabs like:
+//   "Fix the thing by someuser · Pull Request #123 · org/repo"
+// We can't always know reviewers from the title, but we CAN tell if it's MINE
+// (author == me). "review-requested" is inferred: a PR tab that is NOT mine and
+// is open is something you likely have open to review.
+function prInfo(t){
+  const h=host(t.url||""), url=t.url||"", title=t.title||"";
+  const isGit=/(github\.com|gitcore\.soma\.salesforce\.com|git\.soma\.salesforce\.com)$/.test(h);
+  if(!isGit) return null;
+  const num=(url.match(/\/pull\/(\d+)/)||title.match(/#(\d+)/)||[])[1];
+  if(!num) return null;                              // not a PR page
+  const repo=(url.match(/[^/]+\/([^/]+\/[^/]+)\/pull\//)||url.match(/\/([^/]+\/[^/]+)\/pull\//)||[])[1]||"";
+  const author=(title.match(/\bby\s+([A-Za-z0-9_-]+)\b/)||[])[1]||"";
+  const mine=!!author && author.toLowerCase()===String(ME.githubUser||"").toLowerCase();
+  const merged=/merged/i.test(title), draft=/draft/i.test(title);
+  return {num,repo,author,mine,merged,draft,
+          reviewRequested: !mine && !merged};        // heuristic: not mine + open
+}
+
+const appLabel=t=>`🪟 ${t.appDisplay||t.app}`;
+// Split a big org cluster into "⚙️ Setup" vs "🗂 App & Records" so a 17-tab org
+// isn't one wall. Only splits org clusters that are large AND mixed.
+const ORG_SPLIT_MIN=6;
+function splitOrgClusters(cs){
+  const out=[];
+  for(const c of cs){
+    const allSF=c.tabs.length && c.tabs.every(t=>t.source!=="app" &&
+      /(\.salesforce\.com|\.salesforce-setup\.com|\.force\.com|\.visualforce\.com)$/.test(host(t.url||"")) &&
+      !/(soma|internal)\./.test(host(t.url||"")));
+    if(!allSF || c.tabs.length<ORG_SPLIT_MIN){ out.push(c); continue; }
+    const setup=c.tabs.filter(isSetupTab), app=c.tabs.filter(t=>!isSetupTab(t));
+    if(setup.length && app.length){
+      out.push({...c, id:c.id+"·app",   title:c.title+"  ·  🗂 App & Records", tabs:app});
+      out.push({...c, id:c.id+"·setup", title:c.title+"  ·  ⚙️ Setup",         tabs:setup, color:hue(c.id+"setup")});
+    }else out.push(c);
+  }
+  return out;
+}
+function clusters(){
+  const chrome=TABS.filter(t=>t.source!=="app"), apps=TABS.filter(t=>t.source==="app");
+  // App windows always cluster by app, in every mode.
+  const appClusters=()=>{
+    const m=new Map();
+    for(const t of apps){const l=appLabel(t);if(!m.has(l))m.set(l,[]);m.get(l).push(t);}
+    return [...m.entries()].map(([l,tabs])=>({id:l,title:l,tabs,color:hue(l)}));
+  };
+  if(MODE==="window"){
+    const m=new Map();
+    for(const t of chrome){if(!m.has(t.windowId))m.set(t.windowId,[]);m.get(t.windowId).push(t);}
+    const cs=[...m.entries()].map(([id,tabs])=>({id,title:`Window ${tabs[0].windowIndex}`,tabs,color:hue(id),winId:id,winTabIndexFocus:tabs[0].tabIndex}));
+    return cs.concat(appClusters());
+  }
+  if(MODE==="domain"){
+    const m=new Map();
+    for(const t of chrome){const h=host(t.url);if(!m.has(h))m.set(h,[]);m.get(h).push(t);}
+    const cs=[...m.entries()].sort((a,b)=>b[1].length-a[1].length).map(([h,tabs])=>({id:h,title:h,tabs,color:hue(h)}));
+    return cs.concat(appClusters());
+  }
+  // ai — Chrome tabs use cached AI labels keyed by URL (survives tab changes);
+  // app windows keep their own per-app buckets.
+  if(!AICACHE) return null;
+  const m=new Map();
+  for(const t of chrome){const l=AICACHE[keyOf(t)]||"⏳ Sorting…";if(!m.has(l))m.set(l,[]);m.get(l).push(t);}
+  const cs=[...m.entries()].sort((a,b)=>b[1].length-a[1].length).map(([l,tabs])=>({id:l,title:l,tabs,color:hue(l)}));
+  return splitOrgClusters(cs).concat(appClusters());
+}
+
+function render(){
+  // Don't blow away an open credential editor on a background poll — otherwise
+  // the 5s tab-refresh rebuilds the deck and closes the dialog mid-typing.
+  // (Explicit user actions call render() too, but they close the form first.)
+  if(!RENDER_FORCE && deck.querySelector(".creds:not([hidden])")){ RENDER_PENDING=true; return; }
+  RENDER_FORCE=false; RENDER_PENDING=false;
+  const dset=dupes();
+  const nTabs=TABS.filter(t=>t.source!=="app").length, nApps=TABS.length-nTabs;
+  stats.textContent=`${nTabs} tabs · ${new Set(TABS.filter(t=>t.source!=="app").map(t=>t.windowId)).size} windows`
+    +(nApps?` · ${nApps} app windows`:``)+` · ${dset.size} duplicates`;
+  note.textContent="";
+  const cs=clusters();
+  if(MODE==="ai" && !cs){ deck.innerHTML=`<div class="empty">Grouping with AI…</div>`; runAI(); return; }
+  deck.innerHTML="";
+  for(const c of cs){
+    const s=document.createElement("section"); s.className="cluster";
+    const orgSub=orgSubOfCluster(c);   // non-null only for pure single-org clusters
+    const hasCred=orgSub&&orgCreds()[orgSub];
+    s.innerHTML=`<div class="cluster-head"><span class="dot" style="background:${c.color}"></span>
+      <span class="title"></span><span class="count">${c.tabs.length}</span>
+      ${orgSub?`<span class="keyorg${hasCred?" has":""}" title="Org login &amp; credentials">🔑</span>`:""}
+      ${orgSub?`<span class="renameorg" title="Rename this org group">✎</span>`:""}
+      ${c.winId!=null?`<span class="focuswin">focus →</span>`:""}</div>
+      ${orgSub?`<div class="creds" hidden></div>`:""}
+      <div class="cards"></div>`;
+    s.querySelector(".title").textContent=displayTitle(c.title,orgSub);
+    if(orgSub) s.querySelector(".renameorg").onclick=()=>{
+      const cur=orgNicks()[orgSub]||"";
+      const v=prompt(`Name for org "${orgSub}"\n(blank = revert to the raw subdomain)`,cur);
+      if(v===null) return;               // cancelled
+      setOrgNick(orgSub,v); forceRender();
+    };
+    if(orgSub){
+      const panel=s.querySelector(".creds");
+      s.querySelector(".keyorg").onclick=()=>{
+        panel.hidden=!panel.hidden;
+        if(!panel.hidden){ renderCreds(panel,orgSub,c); }
+        else if(RENDER_PENDING){ forceRender(); }   // flush a repaint the poll deferred
+      };
+    }
+    if(c.winId!=null) s.querySelector(".focuswin").onclick=()=>post("/api/focus",{windowId:c.winId,tabIndex:c.winTabIndexFocus});
+    const cc=s.querySelector(".cards");
+    for(const t of c.tabs) cc.appendChild(card(t,dset.has(t._id)));
+    deck.appendChild(s);
+  }
+}
+
+// Credential panel for an org group: open login, copy user/pass, reveal, edit.
+// All local — nothing here is ever sent to the server or the AI.
+function renderCreds(panel,orgSub,c){
+  const cred=orgCreds()[orgSub]||{user:"",pass:""};
+  // Best login URL: reuse the origin of a live tab in this org (keeps the real
+  // instance segments like .test1.my.pc-rnd.), falling back to a My Domain guess.
+  let origin="";
+  for(const t of c.tabs){ try{origin=new URL(t.url).origin;break;}catch{} }
+  const loginUrl=(origin||`https://${orgSub}.my.salesforce.com`)+"/";
+  const esc=s=>(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+  panel.innerHTML=`
+    <div class="credrow">
+      <button class="credbtn" data-act="login">🌐 Open login</button>
+      <button class="credbtn" data-act="cuser" ${cred.user?"":"disabled"}>👤 Copy user</button>
+      <button class="credbtn" data-act="cpass" ${cred.pass?"":"disabled"}>🔒 Copy pass</button>
+      <button class="credbtn" data-act="reveal" ${cred.user||cred.pass?"":"disabled"}>👁 Reveal</button>
+      <button class="credbtn" data-act="edit">✎ ${cred.user||cred.pass?"Edit":"Add"} creds</button>
+    </div>
+    <div class="credshow" hidden></div>
+    <form class="credform" hidden>
+      <input class="cred-u" type="text" autocomplete="off" placeholder="username / email" value="${esc(cred.user)}">
+      <input class="cred-p" type="password" autocomplete="off" placeholder="password" value="${esc(cred.pass)}">
+      <div class="credrow">
+        <button type="submit" class="credbtn save">Save</button>
+        <button type="button" class="credbtn" data-act="clear">Forget</button>
+        <span class="credhint">Local only · test orgs</span>
+      </div>
+    </form>`;
+  const show=panel.querySelector(".credshow"), form=panel.querySelector(".credform");
+  panel.querySelectorAll("button[data-act]").forEach(b=>b.onclick=(e)=>{
+    const cr=orgCreds()[orgSub]||{user:"",pass:""};
+    switch(b.dataset.act){
+      case "login": post("/api/open",{url:loginUrl}); break;
+      case "cuser": copyText(cr.user,b); break;
+      case "cpass": copyText(cr.pass,b); break;
+      case "reveal":
+        if(show.hidden){ show.hidden=false; show.textContent=`👤 ${cr.user||"—"}   🔒 ${cr.pass||"—"}`; b.textContent="🙈 Hide"; }
+        else { show.hidden=true; b.textContent="👁 Reveal"; }
+        break;
+      case "edit": form.hidden=!form.hidden; break;
+      case "clear": setOrgCred(orgSub,"",""); forceRender(); break;
+    }
+  });
+  form.onsubmit=(e)=>{ e.preventDefault();
+    setOrgCred(orgSub, form.querySelector(".cred-u").value, form.querySelector(".cred-p").value);
+    forceRender();   // user action — repaint so 🔑 gets its dot and buttons enable
+  };
+}
+
+function card(t,isDupe){
+  const isApp=t.source==="app";
+  const dead=!isApp&&isSessionExpired(t);
+  const pr=isApp?null:prInfo(t);
+  const el=document.createElement("div");
+  el.className="card"+(t.active?" active":"")+(isDupe?" dupe":"")+(isApp?" app":"")+(dead?" dead":"");
+  el.title=(t.title||"")+(isApp?"\n"+(t.appDisplay||t.app):"\n"+t.url)+(dead?"\n⚠️ session expired — needs re-login":"");
+  const p=preview(t);
+  const synth=p
+    ? `<div class="synth">
+         <div class="kind">${esc(p.kind)}</div>
+         <div class="big">${esc(p.big)}</div>
+         <div class="sub">${esc(p.sub)}</div>
+         <span class="ic">${p.ic}</span></div>`
+    : `<img src="${fav(t.url)}">`;
+  // Real screenshot if we've captured one; it sits ON TOP of the synth/favicon
+  // fallback, and removes itself if the image fails to load.
+  const shot=(!isApp && t.hasThumb)
+    ? `<img class="shot" src="/thumb?u=${encodeURIComponent((t.url||"").split("#")[0])}"
+         onerror="this.remove()">`
+    : "";
+  const thumb=`<div class="thumb"${p?` style="background:${p.bg}"`:""}>${synth}${shot}</div>`;
+  const metaIcon=isApp?`<span style="font-size:13px">${(p&&p.ic)||"🪟"}</span>`:`<img src="${fav(t.url)}">`;
+  // Corner badges: session-expired (top-left, overrides dup), PR role (top-left too).
+  let corner="";
+  if(dead) corner=`<span class="badge b-dead">⚠️ expired</span>`;
+  else if(pr && pr.reviewRequested) corner=`<span class="badge b-review">👀 review</span>`;
+  else if(pr && pr.mine) corner=`<span class="badge b-mine">✍️ mine</span>`;
+  else if(isDupe) corner=`<span class="badge">dup</span>`;
+  el.innerHTML=`${corner}
+    ${isApp?"":`<button class="close" title="Close">×</button>`}
+    ${thumb}
+    <div class="meta">${metaIcon}<span class="t"></span></div>`;
+  el.querySelector(".t").textContent=t.title||(isApp?(t.appDisplay||t.app):host(t.url));
+  if(isApp){
+    el.onclick=()=>post("/api/focus-app",{app:t.app,winIndex:t.winIndex});
+  }else{
+    el.onclick=()=>post("/api/focus",{windowId:t.windowId,tabIndex:t.tabIndex});
+    el.querySelector(".close").onclick=async e=>{e.stopPropagation();await post("/api/close",{windowId:t.windowId,tabIndex:t.tabIndex});setTimeout(load,150);};
+  }
+  return el;
+}
+
+async function post(path,body){
+  try{
+    const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+    const j=await r.json();
+    if(j && j.error){ flash("⚠ "+j.error); console.error(path,j.error); }
+    return j;
+  }catch(e){
+    flash("⚠ can't reach server — reload the page (Cmd-Shift-R)");
+    console.error(path,e);
+    return {error:String(e)};
+  }
+}
+function flash(msg){
+  let f=document.getElementById("flash");
+  if(!f){f=document.createElement("div");f.id="flash";
+    f.style.cssText="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#2a1a1a;color:#ffb454;border:1px solid #543;padding:8px 14px;border-radius:8px;font-size:12px;z-index:99;";
+    document.body.appendChild(f);}
+  f.textContent=msg; f.style.opacity="1";
+  clearTimeout(f._t); f._t=setTimeout(()=>f.style.opacity="0",2600);
+}
+
+// Group with AI, caching labels by URL. Only calls the model for tabs we haven't
+// classified yet — so new tabs get sorted, but re-polling costs nothing when the
+// set is unchanged. force=true reclassifies everything (the Refresh button).
+async function runAI(force){
+  if(AIBUSY) return;
+  const chrome=TABS.filter(t=>t.source!=="app");
+  if(!AICACHE || force) AICACHE=AICACHE||{};
+  // Which tabs still need a label? (dedupe by URL — many tabs share a URL/host)
+  const need=new Map();
+  for(const t of chrome){ const k=keyOf(t); if(force||!(k in AICACHE)) need.set(k,t); }
+  if(need.size===0){ render(); return; }   // nothing new — just repaint from cache
+
+  const cfg=await (await fetch("/api/config")).json();
+  if(!cfg.hasKey){ deck.innerHTML=`<div class="empty">Smart grouping needs a key.<br>Add <code>aiKey</code> to <code>config.json</code> (see README), then Refresh.<br>By Window / By Domain work with no setup.</div>`; return; }
+  AIBUSY=true;
+  try{
+    const list=[...need.values()];
+    const r=await post("/api/ai",{tabs:list.map(t=>({title:t.title,url:t.url}))});
+    if(r.error) throw new Error(r.error);
+    // Server returns labels keyed by position in the list we sent → map back to URL.
+    for(const [k,v] of Object.entries(r.labels)){ const t=list[Number(k)]; if(t) AICACHE[keyOf(t)]=v; }
+    render();
+  }catch(e){
+    if(!Object.keys(AICACHE).length) deck.innerHTML=`<div class="empty">AI grouping failed: ${e.message}</div>`;
+    else { flash("⚠ couldn't sort new tabs: "+e.message); render(); }
+  }finally{ AIBUSY=false; }
+}
+
+document.getElementById("mode").onclick=e=>{const b=e.target.closest("button[data-mode]");if(!b)return;
+  [...e.currentTarget.children].forEach(x=>x.classList.remove("active"));b.classList.add("active");
+  MODE=b.dataset.mode; render();};
+// Theme picker: reflect saved value, apply + persist on change.
+const themeSel=document.getElementById("theme");
+themeSel.value=localStorage.getItem(THEME_KEY)||"midnight";
+themeSel.onchange=()=>{ applyTheme(themeSel.value); localStorage.setItem(THEME_KEY,themeSel.value); };
+
+// Quick-open a GUS work item: type a number (or W-#######) and press Enter.
+const wopen=document.getElementById("wopen");
+wopen.onkeydown=async e=>{
+  if(e.key!=="Enter") return;
+  const num=(wopen.value.match(/\d{5,}/)||[])[0];
+  if(!num){ flash("enter a work-item number, e.g. 19347762"); return; }
+  const url=`https://gus.my.salesforce.com/apex/ADM_WorkLocator?bugorworknumber=W-${num}`;
+  const r=await post("/api/open",{url});
+  if(!r.error){ wopen.value=""; flash("opening W-"+num+" →"); setTimeout(load,600); }
+};
+
+// Refresh = re-read tabs AND force a full AI re-cluster (ignores cache).
+document.getElementById("refresh").onclick=async()=>{ await load(); if(MODE==="ai") runAI(true); };
+
+// Poll for new/closed tabs in EVERY mode. In AI mode load()->render() reuses the
+// URL-keyed cache for free and runAI() only calls the model for genuinely new,
+// unclassified tabs — so new tabs get sorted automatically without re-running the
+// model on every poll.
+// Boot: pull the durable per-org store (nicknames + creds) BEFORE first paint so
+// render() has them synchronously, then load tabs.
+(async()=>{ await loadStore(); await load(); if(MODE==="ai") runAI(false); })();
+setInterval(async()=>{
+  await load();
+  if(MODE==="ai") runAI(false);   // classify only newcomers; cached tabs are instant
+},5000);
+
+// Self-reload when the server ships a new build (so the standalone app window
+// always runs the latest code without a manual Cmd-R).
+let VER=null;
+setInterval(async()=>{
+  try{
+    const v=(await (await fetch("/api/version")).json()).version;
+    if(VER===null){ VER=v; return; }
+    if(v!==VER){ location.reload(); }
+  }catch{}
+},4000);
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "aiKey": "sk-ant-...   (optional; only needed for Smart AI grouping)",
+  "aiModel": "claude-haiku-4-5-20251001",
+  "aiEndpoint": "https://api.anthropic.com/v1/messages"
+}

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Tab Deck</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #181b22;
+      --panel-2: #1f2430;
+      --edge: #2a3040;
+      --text: #e6e9ef;
+      --muted: #8b93a7;
+      --accent: #5b8cff;
+      --warn: #ffb454;
+      --danger: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; gap: 14px;
+      padding: 12px 18px;
+      background: rgba(15,17,21,0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--edge);
+    }
+    header h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: .3px; }
+    header .stats { color: var(--muted); font-size: 12px; }
+    header .spacer { flex: 1; }
+
+    .seg { display: inline-flex; background: var(--panel-2); border-radius: 8px; padding: 3px; }
+    .seg button {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px;
+    }
+    .seg button.active { background: var(--accent); color: white; }
+
+    .btn {
+      border: 1px solid var(--edge); background: var(--panel-2); color: var(--text);
+      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 12px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.warn { border-color: transparent; background: #3a2a12; color: var(--warn); }
+
+    main { padding: 18px; display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+
+    .cluster {
+      background: var(--panel);
+      border: 1px solid var(--edge);
+      border-radius: 14px;
+      padding: 12px;
+      width: 340px;
+      flex: 0 0 auto;
+    }
+    .cluster-head {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 10px; padding: 2px 4px;
+    }
+    .cluster-head .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+    .cluster-head .title { font-weight: 600; font-size: 13px; }
+    .cluster-head .count { color: var(--muted); font-size: 12px; }
+    .cluster-head .focuswin {
+      margin-left: auto; font-size: 11px; color: var(--muted);
+      border: 1px solid var(--edge); border-radius: 6px; padding: 3px 7px; cursor: pointer;
+    }
+
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .card {
+      position: relative;
+      background: var(--panel-2);
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform .08s ease, border-color .08s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+    .card.dupe { border-color: var(--warn); }
+
+    .thumb {
+      width: 100%; aspect-ratio: 16/10; background: #10131a center/cover no-repeat;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .thumb img.fav { width: 34px; height: 34px; opacity: .9; }
+    .card .meta { display: flex; align-items: center; gap: 6px; padding: 7px 8px; }
+    .card .meta img { width: 14px; height: 14px; flex: 0 0 auto; }
+    .card .meta .t {
+      font-size: 11px; color: var(--text); overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap;
+    }
+    .card .close {
+      position: absolute; top: 5px; right: 5px;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: rgba(0,0,0,0.55); color: #fff; border: 0;
+      font-size: 13px; line-height: 20px; cursor: pointer; opacity: 0;
+    }
+    .card:hover .close { opacity: 1; }
+    .badge {
+      position: absolute; top: 5px; left: 5px;
+      background: var(--warn); color: #201400; font-size: 9px; font-weight: 700;
+      padding: 2px 6px; border-radius: 6px; text-transform: uppercase;
+    }
+    .empty { color: var(--muted); padding: 40px; text-align: center; width: 100%; }
+    #ai-note { color: var(--muted); font-size: 11px; padding: 0 18px 18px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🗂 Tab Deck</h1>
+    <span class="stats" id="stats"></span>
+    <div class="spacer"></div>
+    <div class="seg" id="mode">
+      <button data-mode="window" class="active">By Window</button>
+      <button data-mode="domain">By Domain</button>
+      <button data-mode="ai">Smart (AI)</button>
+    </div>
+    <button class="btn warn" id="dedupe">Close duplicates</button>
+    <button class="btn" id="refresh">Refresh</button>
+    <button class="btn" id="opts">⚙</button>
+  </header>
+  <main id="deck"><div class="empty">Loading tabs…</div></main>
+  <div id="ai-note"></div>
+  <script src="dashboard.js"></script>
+</body>
+</html>

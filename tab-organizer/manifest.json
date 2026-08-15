@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Deck",
+  "version": "1.0.0",
+  "description": "A clean visual dashboard of every tab across all your Chrome windows. Click to jump, dedupe, and group (by domain or AI).",
+  "permissions": ["tabs", "tabGroups", "storage", "system.display"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open Tab Deck" },
+  "options_page": "options.html",
+  "commands": {
+    "open-deck": {
+      "suggested_key": { "mac": "Command+Shift+E", "default": "Ctrl+Shift+E" },
+      "description": "Open / focus the Tab Deck"
+    }
+  },
+  "icons": { "128": "icons/icon128.png" }
+}
